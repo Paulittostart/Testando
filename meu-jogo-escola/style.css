@@ -1,0 +1,1150 @@
+/* =========================================================
+   STYLE.CSS  –  Design System: Sticker UI / Casual Mobile Game
+   Projeto: Recicla Sesi – Missao Escola
+   Paleta: Verde escuro #1A3C28 como contorno principal.
+   Tipografia: Fredoka (Google Fonts) em todos os elementos.
+   Filosofia: Formas de pilula, bordas solidas, sombras duras
+              (hard drop shadows) sem blur/difusao.
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   RESET E BASE GLOBAL
+   --------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+:root {
+  /* Paleta de cores principal */
+  --color-outline:        #1A3C28;   /* contorno escuro universal */
+  --color-outline-light:  #2d5a3d;   /* variante mais clara */
+  --color-bg-sky:         #7ecfe0;   /* azul ceu */
+  --color-white:          #ffffff;
+  --color-yellow:         #FFD93D;   /* amarelo vibrante */
+  --color-green-btn:      #25C26E;   /* verde botao play */
+  --color-green-btn-dark: #1aad5e;   /* hover do botao */
+  --color-red-restart:    #EF4444;   /* botao reiniciar */
+  --color-red-dark:       #dc2626;
+  --color-hud-score:      #FFF176;   /* amarelo pilula pontos */
+  --color-hud-items:      #C8E6C9;   /* verde pilula restantes */
+  --color-hud-held:       #B3E5FC;   /* azul pilula segurando */
+  --color-organic-bg:     #FFF3E0;   /* card organico */
+  --color-organic-text:   #7B4200;
+  --color-recycle-bg:     #E3F2FD;   /* card reciclavel */
+  --color-recycle-text:   #0D47A1;
+
+  /* Tipografia */
+  --font-primary: 'Fredoka', sans-serif;
+
+  /* Sombras duras (zero blur, puro deslocamento) */
+  --shadow-sm:   0px 4px 0px var(--color-outline);
+  --shadow-md:   0px 6px 0px var(--color-outline);
+  --shadow-lg:   0px 8px 0px var(--color-outline);
+  --shadow-xl:   0px 12px 0px var(--color-outline);
+
+  /* Bordas grossas padrao */
+  --border-sm:  3px solid var(--color-outline);
+  --border-md:  4px solid var(--color-outline);
+
+  /* Border-radius pilula */
+  --radius-pill: 50px;
+  --radius-card: 28px;
+  --radius-sm:   16px;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-primary);
+  background-color: var(--color-bg-sky);
+  color: var(--color-outline);
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------
+   CANVAS DE JOGO (THREE.JS RENDERER)
+   O canvas e inserido dinamicamente pelo game.js no body.
+   --------------------------------------------------------- */
+canvas {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1; /* abaixo de todos os overlays */
+}
+
+/* =========================================================
+   CAMADA 1: MIRA CENTRAL (CROSSHAIR)
+   ========================================================= */
+#crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  background-color: var(--color-white);
+  border: 3px solid var(--color-outline);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 20;
+  /* Sombra dura sutil para visibilidade sobre fundos claros */
+  box-shadow: 0px 3px 0px var(--color-outline);
+  transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+/* Estado ativo: o jogador mira em objeto interativo */
+#crosshair.crosshair--active {
+  background-color: var(--color-yellow);
+  transform: translate(-50%, -50%) scale(1.35);
+  box-shadow: 0px 3px 0px var(--color-outline);
+}
+
+/* =========================================================
+   CAMADA 2: HUD SUPERIOR (PILULAS / BADGES)
+   ========================================================= */
+#ui-hud {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  display: flex;
+  gap: 12px;
+  z-index: 25;
+  pointer-events: none; /* HUD nao bloqueia cliques no canvas */
+}
+
+/* Pilula base */
+.hud-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--color-white);
+  border: var(--border-sm);
+  border-radius: var(--radius-pill);
+  padding: 10px 20px;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: var(--shadow-md);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Variante: Pontuacao (amarelo) */
+.hud-pill--score {
+  background-color: var(--color-hud-score);
+}
+
+/* Variante: Itens restantes (verde suave) */
+.hud-pill--items {
+  background-color: var(--color-hud-items);
+}
+
+/* Variante: Progresso de Limpeza */
+.hud-pill--progress {
+  background-color: #E8F5E9;
+  min-width: 175px;
+}
+
+.hud-progress-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+
+.hud-progress-track {
+  width: 100%;
+  height: 10px;
+  background: #ffffff;
+  border: 2px solid var(--color-outline);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.hud-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #4CAF50, #25C26E);
+  border-radius: 20px;
+  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Variante: Item segurado (azul suave) */
+.hud-pill--held {
+  background-color: var(--color-hud-held);
+}
+
+/* Variante: Timer do Caminhão */
+.hud-pill--timer {
+  background-color: #E3F2FD;
+  min-width: 200px;
+  transition: background-color 0.5s ease;
+}
+
+/* Pílula do timer fica vermelha no último minuto */
+.hud-pill--timer.timer--urgent {
+  background-color: #FFEBEE;
+  animation: timerUrgentPulse 1s ease-in-out infinite;
+}
+
+@keyframes timerUrgentPulse {
+  0%, 100% { box-shadow: var(--shadow-md); }
+  50%       { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.5), var(--shadow-md); }
+}
+
+.hud-timer-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.hud-timer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.hud-timer-track {
+  position: relative;
+  width: 100%;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 2px solid var(--color-outline);
+  border-radius: 20px;
+  overflow: visible;
+}
+
+.hud-timer-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #2196F3, #64B5F6);
+  border-radius: 20px;
+  transition: width 0.5s linear, background 0.5s ease;
+  max-width: 100%;
+}
+
+/* Barra do timer fica vermelha no último minuto */
+.hud-pill--timer.timer--urgent .hud-timer-bar {
+  background: linear-gradient(90deg, #F44336, #EF9A9A);
+}
+
+.hud-timer-truck {
+  position: absolute;
+  top: -5px;
+  font-size: 1.3rem;
+  line-height: 1;
+  transition: left 0.5s linear;
+  filter: drop-shadow(1px 1px 0 rgba(0,0,0,0.3));
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Quando urgente o caminhão tremula */
+.hud-pill--timer.timer--urgent .hud-timer-truck {
+  animation: truckShake 0.3s ease-in-out infinite;
+}
+
+@keyframes truckShake {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-2px); }
+}
+
+.hud-pill__icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.hud-pill__label {
+  font-size: 0.78rem;
+  opacity: 0.75;
+  letter-spacing: 0.06em;
+}
+
+.hud-pill__value {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--color-outline);
+}
+
+/* Animacao de bump quando o valor muda (disparada via JS) */
+.hud-pill--bump {
+  animation: pillBump 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes pillBump {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+/* =========================================================
+   CAMADA 3: PROMPT DE ACAO (HINT CONTEXTUAL)
+   ========================================================= */
+.action-prompt {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.97);
+  border: var(--border-sm);
+  border-radius: var(--radius-pill);
+  padding: 11px 26px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: none; /* texto de hint em caixa normal */
+  box-shadow: var(--shadow-sm);
+  z-index: 25;
+  pointer-events: none;
+  white-space: nowrap;
+  /* Transicao suave de aparecimento */
+  opacity: 1;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.action-prompt--hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(8px);
+  pointer-events: none;
+}
+
+/* =========================================================
+   CAMADA: CUTSCENE DO PROFESSOR (#screen-cutscene)
+   ========================================================= */
+.cutscene-overlay {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90%;
+  max-width: 760px;
+  z-index: 60;
+  pointer-events: auto;
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.cutscene-overlay--hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(50px);
+  pointer-events: none;
+}
+
+.cutscene-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: #FFFFFF;
+  border: var(--border-md);
+  border-radius: var(--radius-card);
+  padding: 18px 22px;
+  box-shadow: var(--shadow-xl);
+  position: relative;
+}
+
+.cutscene-avatar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #FFF9C4;
+  border: var(--border-sm);
+  border-radius: 20px;
+  padding: 10px 14px;
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+}
+
+.cutscene-avatar__icon {
+  font-size: 2.8rem;
+  line-height: 1;
+}
+
+.cutscene-avatar__badge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: var(--color-outline);
+  margin-top: 4px;
+  background: #FFD54F;
+  border: 2px solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+  letter-spacing: 0.05em;
+}
+
+.cutscene-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.cutscene-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cutscene-speaker {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--color-outline);
+  letter-spacing: 0.04em;
+}
+
+.cutscene-tag {
+  background: #E8F5E9;
+  color: #2E7D32;
+  border: 2px solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  padding: 2px 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.cutscene-message {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #2c3e50;
+  text-transform: none; /* Mantém legibilidade do diálogo */
+}
+
+.cutscene-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.btn-sticker--mission {
+  background-color: var(--color-yellow);
+  color: var(--color-outline);
+  padding: 10px 22px;
+  font-size: 1rem;
+  border-radius: var(--radius-pill);
+  border: var(--border-sm);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-sticker--mission:hover {
+  background-color: #FFC107;
+}
+
+/* =========================================================
+   CAMADA 4: FLASH DE FEEDBACK (OVERLAY DE ACERTO/ERRO)
+   ========================================================= */
+#feedback-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  opacity: 0;
+  transition: opacity 0.08s ease;
+  border-radius: 0;
+}
+
+/* Acerto: flash verde */
+#feedback-flash.flash--success {
+  background-color: rgba(34, 197, 94, 0.35);
+  animation: flashAnim 0.5s ease forwards;
+}
+
+/* Erro: flash vermelho */
+#feedback-flash.flash--error {
+  background-color: rgba(239, 68, 68, 0.35);
+  animation: flashAnim 0.5s ease forwards;
+}
+
+@keyframes flashAnim {
+  0%   { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* =========================================================
+   CAMADA 5: TELA DE CARREGAMENTO (#screen-loading)
+   ========================================================= */
+#screen-loading {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(145deg, #1A3C28 0%, #2d6a4f 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 200;
+  transition: opacity 0.5s ease;
+}
+
+#screen-loading.loading--hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-card {
+  text-align: center;
+  color: var(--color-white);
+  padding: 40px;
+}
+
+/* Icone giratório */
+.loading-logo {
+  font-size: 5rem;
+  margin-bottom: 16px;
+  display: block;
+  animation: spin 2s linear infinite;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.loading-title {
+  font-size: 3rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-shadow: 0 4px 0 rgba(0,0,0,0.3);
+  margin-bottom: 4px;
+}
+
+.loading-subtitle {
+  font-size: 1.1rem;
+  font-weight: 600;
+  opacity: 0.8;
+  margin-bottom: 36px;
+  letter-spacing: 0.12em;
+}
+
+/* Barra de progresso */
+.progress-bar-track {
+  width: 320px;
+  height: 20px;
+  background: rgba(255,255,255,0.2);
+  border: var(--border-sm);
+  border-color: rgba(255,255,255,0.5);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  margin: 0 auto 14px;
+  box-shadow: 0px 4px 0px rgba(0,0,0,0.25);
+}
+
+.progress-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #FFD93D, #25C26E);
+  border-radius: var(--radius-pill);
+  transition: width 0.3s ease;
+}
+
+.loading-percentage {
+  font-size: 0.9rem;
+  font-weight: 600;
+  opacity: 0.75;
+  letter-spacing: 0.08em;
+}
+
+/* =========================================================
+   CAMADA 6 e 7: OVERLAYS DE TELA (INICIO e VITORIA)
+   ========================================================= */
+.screen-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 25, 18, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 150;
+  padding: 20px;
+}
+
+/* Ocultar tela de vitoria inicialmente */
+.screen-overlay--hidden {
+  display: none;
+}
+
+/* ---------------------------------------------------------
+   MODAL CARD (BASE)
+   --------------------------------------------------------- */
+.modal-card {
+  background: var(--color-white);
+  border: var(--border-md);
+  border-radius: var(--radius-card);
+  padding: 36px 42px;
+  max-width: 600px;
+  width: 100%;
+  text-align: center;
+  box-shadow: var(--shadow-xl);
+  /* Animacao de entrada em mola */
+  animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+}
+
+@keyframes popIn {
+  from {
+    transform: scale(0.75);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Card de vitoria: fundo levemente verde */
+.modal-card--vitoria {
+  background: linear-gradient(160deg, #f0fdf4, #dcfce7);
+}
+
+/* ---------------------------------------------------------
+   CABECALHO DO CARD (TAG STICKER + TITULO)
+   --------------------------------------------------------- */
+.modal-card__header {
+  margin-bottom: 22px;
+}
+
+/* Tag estilo sticker colada acima do titulo */
+.sticker-tag {
+  display: inline-block;
+  background: var(--color-yellow);
+  border: var(--border-sm);
+  border-radius: var(--radius-pill);
+  padding: 5px 16px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--color-outline);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 12px;
+}
+
+.modal-card__title {
+  font-size: 2.4rem;
+  font-weight: 800;
+  color: var(--color-outline);
+  letter-spacing: 0.04em;
+  text-shadow: 0 3px 0 rgba(0,0,0,0.1);
+  line-height: 1.1;
+  margin-bottom: 10px;
+}
+
+.modal-card__subtitle {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #4b7055;
+  line-height: 1.45;
+  text-transform: none;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+/* ---------------------------------------------------------
+   GRID DE INSTRUCOES (3 CARDS)
+   --------------------------------------------------------- */
+.instructions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.instruction-card {
+  background: #f8faf9;
+  border: var(--border-sm);
+  border-radius: var(--radius-sm);
+  padding: 14px 8px;
+  box-shadow: var(--shadow-sm);
+}
+
+.instruction-card__icon {
+  font-size: 1.8rem;
+  margin-bottom: 6px;
+  display: block;
+  text-transform: none;
+}
+
+.instruction-card__title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--color-outline);
+  margin-bottom: 4px;
+  letter-spacing: 0.06em;
+}
+
+.instruction-card__text {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #5a7a65;
+  line-height: 1.3;
+  text-transform: none;
+}
+
+/* ---------------------------------------------------------
+   GUIA DE SEPARACAO DE RESIDUOS
+   --------------------------------------------------------- */
+.trash-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 26px;
+  text-align: left;
+}
+
+.trash-guide__item {
+  border: var(--border-sm);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.trash-guide__item--organic {
+  background: var(--color-organic-bg);
+  color: var(--color-organic-text);
+}
+
+.trash-guide__item--recycle {
+  background: var(--color-recycle-bg);
+  color: var(--color-recycle-text);
+}
+
+/* =========================================================
+   BOTAO STICKER (PILULA COM SOMBRA DURA – ZERO BLUR)
+   ========================================================= */
+.btn-sticker {
+  display: block;
+  width: 100%;
+  padding: 16px 28px;
+  font-family: var(--font-primary);
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-white);
+  background-color: var(--color-green-btn);
+  border: var(--border-md);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  outline: none;
+  /* SOMBRA SOLIDA – sem blur, puro deslocamento (hard drop shadow) */
+  box-shadow: 0px 8px 0px var(--color-outline);
+  /* Transicao rapida para simulacao de pressao fisica */
+  transition:
+    transform      0.08s ease,
+    box-shadow     0.08s ease,
+    background-color 0.12s ease;
+}
+
+/* Hover: botao sobe levemente, sombra cresce */
+.btn-sticker:hover {
+  background-color: var(--color-green-btn-dark);
+  transform: translateY(-3px);
+  box-shadow: 0px 11px 0px var(--color-outline);
+}
+
+/* Active/Click: botao desce, sombra desaparece (simula pressao real) */
+.btn-sticker:active {
+  transform: translateY(6px);
+  box-shadow: 0px 2px 0px var(--color-outline);
+}
+
+/* Variante: botao de reiniciar (vermelho) */
+.btn-sticker--restart {
+  background-color: var(--color-red-restart);
+  margin-top: 20px;
+}
+
+.btn-sticker--restart:hover {
+  background-color: var(--color-red-dark);
+}
+
+/* ---------------------------------------------------------
+   VITORIA: TROFEU E SCORE FINAL
+   --------------------------------------------------------- */
+.vitoria-trophy {
+  font-size: 5rem;
+  margin-bottom: 12px;
+  display: block;
+  animation: trofeuFloat 1.8s ease-in-out infinite;
+}
+
+@keyframes trofeuFloat {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-10px); }
+}
+
+.vitoria-score {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-outline);
+  margin: 14px 0 0;
+  text-transform: none;
+}
+
+/* Card de game over: fundo avermelhado */
+.modal-card--gameover {
+  background: linear-gradient(160deg, #fff5f5, #fee2e2);
+}
+
+.gameover-icon {
+  font-size: 5rem;
+  margin-bottom: 12px;
+  display: block;
+  animation: gameoverShake 0.5s ease-in-out 3;
+}
+
+@keyframes gameoverShake {
+  0%, 100% { transform: rotate(0deg); }
+  25%       { transform: rotate(-8deg); }
+  75%       { transform: rotate(8deg); }
+}
+
+/* Overlay de Aviso de Urgência (1 minuto restante) */
+.warning-overlay {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  pointer-events: none;
+  animation: warningSlideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.warning-overlay--hidden {
+  display: none;
+}
+
+@keyframes warningSlideIn {
+  from { transform: translateX(-50%) translateY(-20px); opacity: 0; }
+  to   { transform: translateX(-50%) translateY(0);     opacity: 1; }
+}
+
+.warning-content {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #FFF3E0;
+  border: 3px solid #F44336;
+  border-radius: 60px;
+  padding: 12px 26px;
+  box-shadow: 0 6px 0 #B71C1C, 0 0 30px rgba(244, 67, 54, 0.4);
+  animation: warningPulse 0.8s ease-in-out infinite;
+}
+
+@keyframes warningPulse {
+  0%, 100% { box-shadow: 0 6px 0 #B71C1C, 0 0 30px rgba(244, 67, 54, 0.4); }
+  50%       { box-shadow: 0 6px 0 #B71C1C, 0 0 50px rgba(244, 67, 54, 0.7); }
+}
+
+.warning-icon {
+  font-size: 2rem;
+  line-height: 1;
+  animation: warningIconPop 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes warningIconPop {
+  from { transform: scale(1); }
+  to   { transform: scale(1.2); }
+}
+
+.warning-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--font-primary);
+  letter-spacing: 0.04em;
+}
+
+.warning-text strong {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #C62828;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.warning-text span {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #B71C1C;
+  text-transform: none;
+}
+
+/* Efeito Raio-X / Brilho dos lixos no último minuto */
+@keyframes trashXrayGlow {
+  0%, 100% { opacity: 0.85; }
+  50%       { opacity: 1; }
+}
+
+/* =========================================================
+   RESPONSIVIDADE BASICA (MOBILE / TABLETS)
+   ========================================================= */
+@media (max-width: 600px) {
+  .modal-card {
+    padding: 24px 20px;
+  }
+
+  .modal-card__title {
+    font-size: 1.8rem;
+  }
+
+  .instructions-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .btn-sticker {
+    font-size: 1.15rem;
+  }
+
+  #ui-hud {
+    flex-direction: column;
+    gap: 8px;
+    top: 12px;
+    left: 12px;
+  }
+
+  .hud-pill {
+    padding: 8px 14px;
+    font-size: 0.85rem;
+  }
+}
+
+/* =========================================================
+   CONTROLES MOBILE
+   ========================================================= */
+.mobile-controls {
+  display: none; /* Ativado via JS se for touch */
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.joystick-zone {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  width: 120px;
+  height: 120px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  pointer-events: auto;
+}
+
+.joystick-knob {
+  position: absolute;
+  top: 30px;
+  left: 30px;
+  width: 60px;
+  height: 60px;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+  transition: transform 0.1s ease-out;
+}
+
+.touch-look-zone {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 50%;
+  height: 100%;
+  pointer-events: auto;
+}
+
+.btn-action-mobile {
+  position: absolute;
+  bottom: 30px;
+  right: 30px;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: var(--color-green-btn);
+  color: white;
+  border: 4px solid var(--color-outline);
+  box-shadow: 0 4px 0 var(--color-outline);
+  font-family: inherit;
+  font-weight: bold;
+  font-size: 1rem;
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 101;
+}
+
+.btn-action-mobile:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--color-outline);
+}
+
+/* =========================================================
+   NOVOS ESTILOS: SELEÇÃO DE PLATAFORMA E PAUSA
+   ========================================================= */
+
+.platform-selection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.btn-sticker--pc {
+  background-color: #2196F3;
+}
+.btn-sticker--pc:hover {
+  background-color: #1E88E5;
+}
+
+.btn-sticker--mobile {
+  background-color: #9C27B0;
+}
+.btn-sticker--mobile:hover {
+  background-color: #8E24AA;
+}
+
+/* Menu de Configurações do Joystick */
+.settings-group {
+  text-align: left;
+  background: #f8faf9;
+  border: var(--border-sm);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.settings-group__title {
+  font-size: 1.1rem;
+  margin-bottom: 12px;
+  color: var(--color-outline);
+}
+
+.setting-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.setting-item:last-child {
+  margin-bottom: 0;
+}
+
+.setting-item label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #4b7055;
+  text-transform: none;
+}
+
+.settings-select {
+  font-family: var(--font-primary);
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 6px 12px;
+  border: 2px solid var(--color-outline);
+  border-radius: 8px;
+  background: white;
+  color: var(--color-outline);
+  outline: none;
+  cursor: pointer;
+}
+
+/* Botão Flutuante de Pausa (Mobile) */
+.btn-pause-mobile {
+  position: fixed;
+  top: 15px;
+  right: 15px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--color-yellow);
+  color: var(--color-outline);
+  border: 3px solid var(--color-outline);
+  box-shadow: 0 4px 0 var(--color-outline);
+  font-weight: bold;
+  font-size: 1.3rem;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+  cursor: pointer;
+  z-index: 999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.btn-pause-mobile:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--color-outline);
+}
+
+.btn-pause-mobile--hidden {
+  display: none !important;
+}
+
+/* Posições Dinâmicas do Joystick */
+.joystick-zone.joystick-left {
+  left: 25px;
+  right: auto;
+}
+.joystick-zone.joystick-right {
+  left: auto;
+  right: 25px;
+}
+
+/* Tamanhos Dinâmicos do Joystick (Aumentados) */
+.joystick-zone.joystick-sm {
+  width: 120px;
+  height: 120px;
+}
+.joystick-zone.joystick-sm .joystick-knob {
+  width: 60px;
+  height: 60px;
+  top: 30px;
+  left: 30px;
+}
+
+.joystick-zone.joystick-md {
+  width: 150px;
+  height: 150px;
+}
+.joystick-zone.joystick-md .joystick-knob {
+  width: 75px;
+  height: 75px;
+  top: 37.5px;
+  left: 37.5px;
+}
+
+.joystick-zone.joystick-lg {
+  width: 190px;
+  height: 190px;
+}
+.joystick-zone.joystick-lg .joystick-knob {
+  width: 95px;
+  height: 95px;
+  top: 47.5px;
+  left: 47.5px;
+}
+
+.btn-sticker--menu {
+  background-color: #f44336;
+}
+.btn-sticker--menu:hover {
+  background-color: #d32f2f;
+}
+
+
